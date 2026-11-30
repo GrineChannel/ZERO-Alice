@@ -17,7 +17,8 @@ data class AliceFact(
     val id: Long,
     val key: String,
     val value: String,
-    val timestamp: Long
+    val timestamp: Long,
+    val importance: Int = 50
 )
 
 class AliceMemory(context: Context) {
@@ -171,7 +172,18 @@ class AliceMemory(context: Context) {
 
     // Получение всех сохранённых фактов.
 
-    fun getFacts(): List<AliceFact> {
+    fun getFacts(): List<AliceFact> = readFacts("id ASC", null)
+
+    fun getImportantFacts(limit: Int = 50): List<AliceFact> =
+        readFacts("importance DESC, timestamp DESC, id DESC", limit.coerceIn(1, 5000).toString())
+
+    fun setFactImportance(id: Long, importance: Int): Boolean {
+        require(importance in 0..100)
+        val values = ContentValues().apply { put("importance", importance) }
+        return helper.writableDatabase.update("facts", values, "id = ?", arrayOf(id.toString())) > 0
+    }
+
+    private fun readFacts(order: String, limit: String?): List<AliceFact> {
         val result = mutableListOf<AliceFact>()
 
         val cursor = helper.readableDatabase.query(
@@ -181,7 +193,8 @@ class AliceMemory(context: Context) {
             null,
             null,
             null,
-            "id ASC"
+            order,
+            limit
         )
 
         cursor.use {
@@ -199,7 +212,8 @@ class AliceMemory(context: Context) {
                         ),
                         timestamp = it.getLong(
                             it.getColumnIndexOrThrow("timestamp")
-                        )
+                        ),
+                        importance = it.getInt(it.getColumnIndexOrThrow("importance"))
                     )
                 )
             }
@@ -292,7 +306,7 @@ class AliceMemory(context: Context) {
             context,
             "alice_memory.db",
             null,
-            2
+            3
         ) {
 
         override fun onCreate(db: SQLiteDatabase) {
@@ -314,7 +328,8 @@ class AliceMemory(context: Context) {
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     fact_key TEXT NOT NULL UNIQUE,
                     fact_value TEXT NOT NULL,
-                    timestamp INTEGER NOT NULL
+                    timestamp INTEGER NOT NULL,
+                    importance INTEGER NOT NULL DEFAULT 50 CHECK (importance BETWEEN 0 AND 100)
                 )
                 """.trimIndent()
             )
@@ -336,6 +351,9 @@ class AliceMemory(context: Context) {
                         "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
                         "term TEXT NOT NULL UNIQUE)"
                 )
+            }
+            if (oldVersion < 3) {
+                db.execSQL("ALTER TABLE facts ADD COLUMN importance INTEGER NOT NULL DEFAULT 50 CHECK (importance BETWEEN 0 AND 100)")
             }
         }
     }
