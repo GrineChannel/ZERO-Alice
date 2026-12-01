@@ -5,6 +5,7 @@ import com.zeroproject.alice.ai.runtime.AliceConversationEngine
 import com.zeroproject.alice.memory.AliceMemory
 import com.zeroproject.alice.memory.AliceMemoryCommands
 import com.zeroproject.alice.memory.AliceMemoryManager
+import com.zeroproject.alice.memory.AliceMemoryIntelligence
 
 class AliceChatManager(
     private val engine: AliceConversationEngine,
@@ -12,6 +13,7 @@ class AliceChatManager(
 ) {
 
     private val memoryCommands = AliceMemoryCommands(memory)
+    private val memoryIntelligence = AliceMemoryIntelligence(memory)
 
     private val memoryManager = AliceMemoryManager(
         memory,
@@ -91,19 +93,19 @@ class AliceChatManager(
         """.trimIndent()
     }
 
-    private fun buildMemoryContext(): String {
+    private fun buildMemoryContext(query: String): String {
 
         val forgottenKeys = memory.getForgottenTerms()
             .filter { it.startsWith("key:") }
             .map { it.removePrefix("key:") }
-        val facts = memory.getFacts().filterNot { fact ->
+        val facts = memoryIntelligence.selectRelevant(query, limit = 8).filterNot { fact ->
             forgottenKeys.any { it.equals(fact.key, ignoreCase = true) } ||
                 isExcludedFromContext(fact.key + " " + fact.value)
         }
 
         if (facts.isEmpty()) return ""
 
-        val savedFacts = facts.takeLast(50).joinToString("\n") {
+        val savedFacts = facts.joinToString("\n") {
             "- ${it.key}: ${it.value.take(300)}"
         }
 
@@ -178,7 +180,7 @@ class AliceChatManager(
         val previousContext =
             if (contextInjected) "" else buildPreviousContext()
 
-        val factsContext = buildMemoryContext()
+        val factsContext = buildMemoryContext(text)
 
         val prompt = buildString {
 
