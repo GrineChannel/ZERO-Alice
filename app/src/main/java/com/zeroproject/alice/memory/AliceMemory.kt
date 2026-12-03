@@ -136,13 +136,18 @@ class AliceMemory(context: Context) {
 
     // Сохранение или обновление факта.
 
-    fun saveFact(key: String, value: String): Long {
+    fun saveFact(key: String, value: String): Long = saveFact(key, value, null)
+
+    // Explicit scores are persisted atomically with the fact; null preserves existing scores.
+    fun saveFact(key: String, value: String, importance: Int?): Long {
         if (key.isBlank() || value.isBlank()) return -1
+        require(importance == null || importance in 0..100)
 
         val values = ContentValues().apply {
             put("fact_key", key)
             put("fact_value", value)
             put("timestamp", System.currentTimeMillis())
+            if (importance != null) put("importance", importance)
         }
 
         val db = helper.writableDatabase
@@ -157,8 +162,8 @@ class AliceMemory(context: Context) {
             }
 
             val id = if (existingId != null) {
-                db.update("facts", values, "id = ?", arrayOf(existingId.toString()))
-                existingId
+                val updated = db.update("facts", values, "id = ?", arrayOf(existingId.toString()))
+                if (updated == 1) existingId else -1L
             } else {
                 db.insert("facts", null, values)
             }
