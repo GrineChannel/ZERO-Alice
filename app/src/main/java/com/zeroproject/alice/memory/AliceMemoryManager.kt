@@ -171,14 +171,14 @@ class AliceMemoryManager(
                 return false
             }
 
-            memory.saveFact(key, value)
-            return true
+            // Reuse the stored key to preserve the existing row and its ID.
+            if (wasForgotten(existing.key, value)) return false
+            return memory.saveFact(existing.key, value, fact.importance) >= 0
         }
 
         if (existingFacts.size >= 500) return false
 
-        memory.saveFact(key, value)
-        return true
+        return memory.saveFact(key, value, fact.importance) >= 0
     }
 
     private fun containsSensitiveInformation(text: String): Boolean {
