@@ -168,7 +168,13 @@ class AliceMemoryManager(
 
         if (existing != null) {
             if (existing.value.equals(value, ignoreCase = true)) {
-                return false
+                // Repeated evidence can refine importance without rewriting the fact.
+                // Ignore small fluctuations and move at most five points per analysis.
+                val difference = fact.importance - existing.importance
+                if (kotlin.math.abs(difference) < 15) return false
+                val revised = (existing.importance + difference.coerceIn(-5, 5))
+                    .coerceIn(0, 100)
+                return memory.setFactImportance(existing.id, revised)
             }
 
             // Reuse the stored key to preserve the existing row and its ID.
