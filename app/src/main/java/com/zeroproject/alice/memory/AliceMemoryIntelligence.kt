@@ -42,14 +42,13 @@ class AliceMemoryIntelligence(private val memory: AliceMemory) {
                 val valueMatches = tokens(fact.value).intersect(queryTokens).size
                 if (keyMatches == 0 && valueMatches == 0) null
                 else {
-                    val relevance = (2.0 * keyMatches + valueMatches) /
-                        (3.0 * queryTokens.size)
-                    val score = relevance * 0.8 +
-                        fact.importance.coerceIn(0, 100) / 100.0 * 0.2
-                    fact to score
+                    // The denominator is identical for every fact in this query.
+                    // Integer match points preserve relevance ordering exactly.
+                    fact to (2 * keyMatches + valueMatches)
                 }
             }
-            .sortedWith(compareByDescending<Pair<AliceFact, Double>> { it.second }
+            .sortedWith(compareByDescending<Pair<AliceFact, Int>> { it.second }
+                .thenByDescending { it.first.importance.coerceIn(0, 100) }
                 .thenByDescending { it.first.timestamp }
                 .thenByDescending { it.first.id })
             .take(limit.coerceAtMost(50))
