@@ -21,7 +21,7 @@ class AliceMemoryIntelligence(private val memory: AliceMemory) {
         "иями", "ями", "ами", "ого", "ему", "ому", "ее", "ие", "ые", "ое",
         "ей", "ий", "ый", "ой", "ая", "яя", "ую", "юю", "ым", "им",
         "ом", "ем", "ах", "ях", "ов", "ев", "ей", "ам", "ям",
-        "ами", "ями", "а", "я", "ы", "и", "у", "ю", "е", "о"
+        "ами", "ями", "а", "я", "ы", "и", "у", "ю", "е", "о", "ь"
     ).sortedByDescending { it.length }
 
     private fun normalizeToken(raw: String): String {
