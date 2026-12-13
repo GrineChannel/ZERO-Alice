@@ -6,6 +6,29 @@ import java.util.Locale
  * Local deterministic retrieval with lightweight Russian/English word-form normalization.
  * Does not write or delete memories.
  */
+
+
+/** Pure normalization function exposed internally for fast JVM unit tests. */
+internal fun aliceNormalizeToken(raw: String): String {
+    var token = raw.lowercase(Locale.ROOT).replace('ё', 'е')
+    if (token.length < 4) return token
+    val suffix = russianSuffixesForNormalization.firstOrNull {
+        token.endsWith(it) && token.length - it.length >= 3
+    }
+    if (suffix != null) token = token.dropLast(suffix.length)
+    if (token.length > 4 && token.endsWith("s") && !token.endsWith("ss")) {
+        token = token.dropLast(1)
+    }
+    return token
+}
+
+private val russianSuffixesForNormalization = 
+        "иями", "ями", "ами", "ого", "ему", "ому", "ее", "ие", "ые", "ое",
+        "ей", "ий", "ый", "ой", "ая", "яя", "ую", "юю", "ым", "им",
+        "ом", "ем", "ах", "ях", "ов", "ев", "ей", "ам", "ям",
+        "ами", "ями", "а", "я", "ы", "и", "у", "ю", "е", "о", "ь"
+    ).sortedByDescending { it.length }
+
 class AliceMemoryIntelligence(private val memory: AliceMemory) {
 
     private val tokenPattern = Regex("[\\p{L}\\p{N}]+")
@@ -24,20 +47,8 @@ class AliceMemoryIntelligence(private val memory: AliceMemory) {
         "ами", "ями", "а", "я", "ы", "и", "у", "ю", "е", "о", "ь"
     ).sortedByDescending { it.length }
 
-    private fun normalizeToken(raw: String): String {
-        var token = raw.lowercase(Locale.ROOT).replace('ё', 'е')
-        if (token.length < 4) return token
+    private fun normalizeToken(raw: String): String = aliceNormalizeToken(raw)
 
-        val suffix = russianSuffixes.firstOrNull {
-            token.endsWith(it) && token.length - it.length >= 3
-        }
-        if (suffix != null) token = token.dropLast(suffix.length)
-
-        if (token.length > 4 && token.endsWith("s") && !token.endsWith("ss")) {
-            token = token.dropLast(1)
-        }
-        return token
-    }
 
     private fun tokens(text: String): Set<String> =
         tokenPattern.findAll(text.lowercase(Locale.ROOT).replace('ё', 'е'))
