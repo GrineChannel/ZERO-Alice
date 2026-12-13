@@ -22,12 +22,12 @@ internal fun aliceNormalizeToken(raw: String): String {
     return token
 }
 
-private val russianSuffixesForNormalization = 
-        "иями", "ями", "ами", "ого", "ему", "ому", "ее", "ие", "ые", "ое",
-        "ей", "ий", "ый", "ой", "ая", "яя", "ую", "юю", "ым", "им",
-        "ом", "ем", "ах", "ях", "ов", "ев", "ей", "ам", "ям",
-        "ами", "ями", "а", "я", "ы", "и", "у", "ю", "е", "о", "ь"
-    ).sortedByDescending { it.length }
+private val russianSuffixesForNormalization = listOf(
+    "иями", "ями", "ами", "ого", "ему", "ому", "ее", "ие", "ые", "ое",
+    "ей", "ий", "ый", "ой", "ая", "яя", "ую", "юю", "ым", "им",
+    "ом", "ем", "ах", "ях", "ов", "ев", "ей", "ам", "ям",
+    "ами", "ями", "а", "я", "ы", "и", "у", "ю", "е", "о", "ь"
+).sortedByDescending { it.length }
 
 class AliceMemoryIntelligence(private val memory: AliceMemory) {
 
@@ -37,15 +37,6 @@ class AliceMemoryIntelligence(private val memory: AliceMemory) {
         "меня", "тебя", "тебе", "его", "еще", "уже", "так",
         "the", "and", "for", "you", "your", "with", "what"
     )
-
-    // Conservative suffix stripping: retain at least a three-character stem.
-    // This is a lightweight heuristic, not a full linguistic stemmer.
-    private val russianSuffixes = listOf(
-        "иями", "ями", "ами", "ого", "ему", "ому", "ее", "ие", "ые", "ое",
-        "ей", "ий", "ый", "ой", "ая", "яя", "ую", "юю", "ым", "им",
-        "ом", "ем", "ах", "ях", "ов", "ев", "ей", "ам", "ям",
-        "ами", "ями", "а", "я", "ы", "и", "у", "ю", "е", "о", "ь"
-    ).sortedByDescending { it.length }
 
     private fun normalizeToken(raw: String): String = aliceNormalizeToken(raw)
 
