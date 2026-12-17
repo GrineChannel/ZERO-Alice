@@ -24,6 +24,10 @@ class AliceMemorySqliteTest {
     fun setUp() {
         base = InstrumentationRegistry.getInstrumentation().context
         databaseName = "alice_test_${UUID.randomUUID()}.db"
+        val databaseDirectory = requireNotNull(base.getDatabasePath(databaseName).parentFile)
+        check(databaseDirectory.isDirectory || databaseDirectory.mkdirs()) {
+            "Cannot create isolated test database directory: $databaseDirectory"
+        }
         context = object : ContextWrapper(base) {
             override fun getApplicationContext(): Context = this
 
