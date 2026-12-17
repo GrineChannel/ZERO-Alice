@@ -51,7 +51,36 @@ jobs:
           ALICE_KEY_PASSWORD: ${{ secrets.ALICE_KEY_PASSWORD }}
         with:
           gradle-version: 8.9
-          arguments: --stacktrace testDebugUnitTest assembleDebug assembleRelease
+          arguments: --stacktrace testDebugUnitTest assembleDebug assembleRelease assembleDebugAndroidTest
+
+      - name: Enable KVM access
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run SQLite instrumentation tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell am instrument -w -r -e class com.zeroproject.alice.memory.AliceMemorySqliteTest com.zeroproject.alice.test/androidx.test.runner.AndroidJUnitRunner > sqlite-test-results.txt
+            cat sqlite-test-results.txt
+            grep -Eq '^OK \(5 tests\)' sqlite-test-results.txt
+            ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|INSTRUMENTATION_ABORTED' sqlite-test-results.txt
+
+      - name: Upload SQLite test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZERO-Alice-sqlite-tests
+          path: sqlite-test-results.txt
+          if-no-files-found: warn
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
