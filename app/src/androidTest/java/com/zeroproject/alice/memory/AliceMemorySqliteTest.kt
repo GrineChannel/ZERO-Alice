@@ -1,0 +1,103 @@
+package com.zeroproject.alice.memory
+
+import android.content.Context
+import android.content.ContextWrapper
+import android.database.DatabaseErrorHandler
+import android.database.sqlite.SQLiteDatabase
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.UUID
+
+@RunWith(AndroidJUnit4::class)
+class AliceMemorySqliteTest {
+    private lateinit var base: Context
+    private lateinit var context: Context
+    private lateinit var memory: AliceMemory
+    private lateinit var databaseName: String
+
+    @Before
+    fun setUp() {
+        base = InstrumentationRegistry.getInstrumentation().context
+        databaseName = "alice_test_${UUID.randomUUID()}.db"
+        context = object : ContextWrapper(base) {
+            override fun getApplicationContext(): Context = this
+
+            override fun getDatabasePath(name: String) =
+                base.getDatabasePath(databaseName)
+
+            override fun openOrCreateDatabase(
+                name: String, mode: Int, factory: SQLiteDatabase.CursorFactory?
+            ): SQLiteDatabase =
+                base.openOrCreateDatabase(databaseName, mode, factory)
+
+            override fun openOrCreateDatabase(
+                name: String, mode: Int, factory: SQLiteDatabase.CursorFactory?,
+                errorHandler: DatabaseErrorHandler?
+            ): SQLiteDatabase =
+                base.openOrCreateDatabase(databaseName, mode, factory, errorHandler)
+        }
+        memory = AliceMemory(context)
+    }
+
+    @After
+    fun tearDown() {
+        try {
+            if (::memory.isInitialized) memory.close()
+        } finally {
+            if (::base.isInitialized && ::databaseName.isInitialized) {
+                base.deleteDatabase(databaseName)
+            }
+        }
+    }
+
+    @Test
+    fun relevanceBeatsImportance() {
+        memory.saveFact("телефон", "Samsung", 1)
+        memory.saveFact("устройство", "телефон", 100)
+        val results = AliceMemoryIntelligence(memory).selectRelevant("телефоном")
+        assertEquals(listOf("телефон", "устройство"), results.map { it.key })
+    }
+
+    @Test
+    fun importanceBreaksRelevanceTie() {
+        memory.saveFact("телефон основной", "Samsung", 10)
+        memory.saveFact("телефон запасной", "Pixel", 90)
+        val results = AliceMemoryIntelligence(memory).selectRelevant("телефон")
+        assertEquals(listOf("телефон запасной", "телефон основной"), results.map { it.key })
+    }
+
+    @Test
+    fun forgottenFactsAreExcluded() {
+        memory.saveFact("телефон основной", "Samsung")
+        memory.saveFact("телефон запасной", "Pixel")
+        memory.addForgottenTerms(listOf("key:телефон основной", "pixel"))
+        assertEquals(2, memory.getFacts().size)
+        assertTrue(AliceMemoryIntelligence(memory).selectRelevant("телефон").isEmpty())
+    }
+
+    @Test
+    fun resultLimitIsEnforced() {
+        repeat(55) { memory.saveFact("телефон $it", "модель $it") }
+        val search = AliceMemoryIntelligence(memory)
+        assertEquals(2, search.selectRelevant("телефон", 2).size)
+        assertEquals(50, search.selectRelevant("телефон", 100).size)
+        assertTrue(search.selectRelevant("телефон", 0).isEmpty())
+    }
+
+    @Test
+    fun factSurvivesReopeningDatabase() {
+        val id = memory.saveFact("телефон", "Samsung", 75)
+        assertTrue(id > 0)
+        memory.close()
+        memory = AliceMemory(context)
+        val fact = memory.getFacts().single()
+        assertEquals(id, fact.id)
+        assertEquals("Samsung", fact.value)
+        assertEquals(75, fact.importance)
+    }
+}
