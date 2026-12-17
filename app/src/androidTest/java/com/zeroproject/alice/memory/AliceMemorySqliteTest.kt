@@ -22,7 +22,9 @@ class AliceMemorySqliteTest {
 
     @Before
     fun setUp() {
-        base = InstrumentationRegistry.getInstrumentation().context
+        // Instrumentation executes with the target application's UID.
+        // Use its writable storage, but never its production database name.
+        base = InstrumentationRegistry.getInstrumentation().targetContext
         databaseName = "alice_test_${UUID.randomUUID()}.db"
         val databaseDirectory = requireNotNull(base.getDatabasePath(databaseName).parentFile)
         check(databaseDirectory.isDirectory || databaseDirectory.mkdirs()) {
