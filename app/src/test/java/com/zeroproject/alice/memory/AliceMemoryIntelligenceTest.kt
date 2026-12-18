@@ -74,4 +74,31 @@ class AliceMemoryIntelligenceTest {
             org.junit.Assert.assertNotEquals("телефон", aliceCanonicalMemoryToken(it))
         }
     }
+
+    @Test
+    fun profileAndInterestSynonymsAcrossLanguages() {
+        val groups = listOf(
+            listOf("имя", "name", "names"),
+            listOf("возраст", "возраста", "age", "ages"),
+            listOf("город", "городом", "city", "cities"),
+            listOf("страна", "страны", "country", "countries"),
+            listOf("музыка", "музыку", "music"),
+            listOf("книга", "книги", "book", "books")
+        )
+        groups.forEach { group ->
+            val expected = aliceNormalizeToken(group.first())
+            group.forEach { alias ->
+                assertEquals(alias, expected, aliceCanonicalMemoryToken(alias))
+            }
+        }
+    }
+
+    @Test
+    fun profileAndInterestCategoriesRemainDistinct() {
+        val categories = listOf(
+            "имя", "возраст", "город", "страна", "музыка", "книга",
+            "телефон", "профессия", "автомобиль"
+        )
+        assertEquals(categories.size, categories.map { aliceCanonicalMemoryToken(it) }.toSet().size)
+    }
 }
