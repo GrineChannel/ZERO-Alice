@@ -72,7 +72,9 @@ class AliceMemoryIntelligence(private val memory: AliceMemory) {
             .toSet()
 
     fun selectRelevant(query: String, limit: Int = 8): List<AliceFact> {
-        val queryTokens = tokens(query)
+        // Explicit personal questions use their canonical category; other queries keep lexical search.
+        val queryTokens = AliceMemoryIntent.searchHint(query)?.let { setOf(it) }
+            ?: tokens(query)
         if (queryTokens.isEmpty() || limit <= 0) return emptyList()
 
         val blocked = memory.getForgottenTerms()
