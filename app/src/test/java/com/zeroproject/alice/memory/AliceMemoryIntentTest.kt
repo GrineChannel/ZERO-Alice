@@ -19,7 +19,19 @@ class AliceMemoryIntentTest {
             "какой у меня смартфон" to "телефон",
             "what phone do i have" to "телефон",
             "какая у меня профессия" to "профессия",
-            "what is my profession" to "профессия"
+            "what is my profession" to "профессия",
+            "Ты помнишь моё имя?" to "имя",
+            "Помнишь, как меня зовут?" to "имя",
+            "Do you remember my name?" to "имя",
+            "Помнишь, сколько мне лет?" to "возраст",
+            "Ты помнишь мой возраст?" to "возраст",
+            "What is my age?" to "возраст",
+            "Каким телефоном я пользуюсь?" to "телефон",
+            "Какая у меня модель телефона?" to "телефон",
+            "What smartphone do I have?" to "телефон",
+            "Кем я работаю?" to "профессия",
+            "Ты помнишь мою профессию?" to "профессия",
+            "What is my job?" to "профессия"
         )
         cases.forEach { (query, category) ->
             assertEquals(query, aliceCanonicalMemoryToken(category),
@@ -39,7 +51,9 @@ class AliceMemoryIntentTest {
         listOf("", "?!", "Запомни мое имя", "Забудь мой телефон",
             "Мой телефон Samsung", "Как тебя зовут?",
             "What is your name?", "Где я живу?",
-            "Как меня зовут и сколько мне лет?")
+            "Как меня зовут и сколько мне лет?",
+            "Ты помнишь своё имя?", "Do you remember your name?",
+            "Запомни мою профессию", "Забудь мой возраст")
             .forEach { assertNull(it, AliceMemoryIntent.searchHint(it)) }
     }
 }
