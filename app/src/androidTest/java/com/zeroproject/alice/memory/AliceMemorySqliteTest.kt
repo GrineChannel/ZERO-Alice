@@ -106,4 +106,42 @@ class AliceMemorySqliteTest {
         assertEquals("Samsung", fact.value)
         assertEquals(75, fact.importance)
     }
+
+    @Test
+    fun personalQuestionsRetrieveMatchingFacts() {
+        memory.saveFact("имя", "Тестовое имя")
+        memory.saveFact("возраст", "27")
+        memory.saveFact("телефон", "TestDevice")
+        memory.saveFact("профессия", "Инженер")
+        val search = AliceMemoryIntelligence(memory)
+        mapOf(
+            "Как меня зовут?" to "имя",
+            "What is my name?" to "имя",
+            "Сколько мне лет?" to "возраст",
+            "Какой у меня смартфон?" to "телефон",
+            "Какая у меня профессия?" to "профессия"
+        ).forEach { (query, key) ->
+            assertEquals(query, key, search.selectRelevant(query).first().key)
+        }
+    }
+
+    @Test
+    fun intentRespectsForgottenTermsAfterReopening() {
+        memory.saveFact("телефон основной", "TestDevice")
+        memory.saveFact("телефон запасной", "OtherDevice")
+        memory.addForgottenTerms(listOf("key:телефон основной", "otherdevice"))
+        memory.close()
+        memory = AliceMemory(context)
+        assertEquals(2, memory.getFacts().size)
+        assertTrue(AliceMemoryIntelligence(memory)
+            .selectRelevant("Какой у меня смартфон?").isEmpty())
+    }
+
+    @Test
+    fun unknownIntentKeepsLexicalSearchAndEmptyDatabaseReturnsNothing() {
+        val search = AliceMemoryIntelligence(memory)
+        assertTrue(search.selectRelevant("Как меня зовут?").isEmpty())
+        memory.saveFact("книга", "Тестовый роман")
+        assertEquals("книга", search.selectRelevant("книги").single().key)
+    }
 }
