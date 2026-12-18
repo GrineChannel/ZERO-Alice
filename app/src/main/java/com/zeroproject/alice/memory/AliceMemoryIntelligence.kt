@@ -29,6 +29,24 @@ private val russianSuffixesForNormalization = listOf(
     "ами", "ями", "а", "я", "ы", "и", "у", "ю", "е", "о", "ь"
 ).sortedByDescending { it.length }
 
+// Conservative offline synonym groups. Normalize aliases with the existing stemmer.
+private val aliceSynonymGroups = listOf(
+    listOf("телефон", "смартфон", "мобильник", "phone", "smartphone"),
+    listOf("профессия", "специальность"),
+    listOf("автомобиль", "машина", "car")
+)
+
+private val aliceSynonymIndex: Map<String, String> =
+    aliceSynonymGroups.flatMap { group ->
+        val canonical = aliceNormalizeToken(group.first())
+        group.map { aliceNormalizeToken(it) to canonical }
+    }.toMap()
+
+internal fun aliceCanonicalMemoryToken(raw: String): String {
+    val normalized = aliceNormalizeToken(raw)
+    return aliceSynonymIndex[normalized] ?: normalized
+}
+
 class AliceMemoryIntelligence(private val memory: AliceMemory) {
 
     private val tokenPattern = Regex("[\\p{L}\\p{N}]+")
@@ -38,7 +56,7 @@ class AliceMemoryIntelligence(private val memory: AliceMemory) {
         "the", "and", "for", "you", "your", "with", "what"
     )
 
-    private fun normalizeToken(raw: String): String = aliceNormalizeToken(raw)
+    private fun normalizeToken(raw: String): String = aliceCanonicalMemoryToken(raw)
 
 
     private fun tokens(text: String): Set<String> =
