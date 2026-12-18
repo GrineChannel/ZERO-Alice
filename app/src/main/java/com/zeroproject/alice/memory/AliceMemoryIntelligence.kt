@@ -33,7 +33,7 @@ private val russianSuffixesForNormalization = listOf(
 private val aliceSynonymGroups = listOf(
     listOf("телефон", "смартфон", "мобильник", "phone", "smartphone"),
     listOf("профессия", "специальность"),
-    listOf("автомобиль", "машина", "car")
+    listOf("автомобиль", "машина", "car", "cars")
 )
 
 private val aliceSynonymIndex: Map<String, String> =
