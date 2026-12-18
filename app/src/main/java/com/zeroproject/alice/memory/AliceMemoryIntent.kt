@@ -31,7 +31,11 @@ internal object AliceMemoryIntent {
         "what smartphone do i have" to "телефон",
         "кем я работаю" to "профессия",
         "ты помнишь мою профессию" to "профессия",
-        "what is my job" to "профессия"
+        "what is my job" to "профессия",
+        "в каком городе я живу" to "город",
+        "what city do i live in" to "город",
+        "в какой стране я живу" to "страна",
+        "what country do i live in" to "страна"
     )
 
     fun searchHint(query: String): String? {
