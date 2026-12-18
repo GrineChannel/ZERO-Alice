@@ -46,4 +46,32 @@ class AliceMemoryIntelligenceTest {
         assertEquals("ии", aliceNormalizeToken("ИИ"))
         assertEquals("дом", aliceNormalizeToken("дом"))
     }
+
+    @Test
+    fun phoneSynonymsAcrossLanguagesAndCases() {
+        listOf("телефоном", "СМАРТФОНА", "мобильники", "phone", "smartphones")
+            .forEach { assertEquals("телефон", aliceCanonicalMemoryToken(it)) }
+    }
+
+    @Test
+    fun professionSynonymsNormalizeEqually() {
+        assertEquals(
+            aliceCanonicalMemoryToken("профессия"),
+            aliceCanonicalMemoryToken("специальности")
+        )
+    }
+
+    @Test
+    fun carSynonymsNormalizeEqually() {
+        listOf("машины", "автомобилем", "car", "cars")
+            .forEach { assertEquals(aliceCanonicalMemoryToken("автомобиль"), aliceCanonicalMemoryToken(it)) }
+    }
+
+    @Test
+    fun unrelatedTokensRemainDistinct() {
+        listOf("компьютер", "планшет", "игра", "application").forEach {
+            assertEquals(aliceNormalizeToken(it), aliceCanonicalMemoryToken(it))
+            org.junit.Assert.assertNotEquals("телефон", aliceCanonicalMemoryToken(it))
+        }
+    }
 }
