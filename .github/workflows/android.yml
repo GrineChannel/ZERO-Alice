@@ -71,7 +71,7 @@ jobs:
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell am instrument -w -r -e class com.zeroproject.alice.memory.AliceMemorySqliteTest com.zeroproject.alice.test/androidx.test.runner.AndroidJUnitRunner > sqlite-test-results.txt
             cat sqlite-test-results.txt
-            grep -Eq '^OK \(5 tests\)' sqlite-test-results.txt
+            grep -Eq '^OK \(8 tests\)' sqlite-test-results.txt
             ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|INSTRUMENTATION_ABORTED' sqlite-test-results.txt
 
       - name: Upload SQLite test results
