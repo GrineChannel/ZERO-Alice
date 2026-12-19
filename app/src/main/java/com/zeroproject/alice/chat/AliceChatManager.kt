@@ -6,6 +6,7 @@ import com.zeroproject.alice.memory.AliceMemory
 import com.zeroproject.alice.memory.AliceMemoryCommands
 import com.zeroproject.alice.memory.AliceMemoryManager
 import com.zeroproject.alice.memory.AliceMemoryIntelligence
+import com.zeroproject.alice.memory.AliceMemoryContext
 
 class AliceChatManager(
     private val engine: AliceConversationEngine,
@@ -22,6 +23,9 @@ class AliceChatManager(
 
     @Volatile
     private var contextInjected = false
+
+    @Volatile
+    private var previousUserQuery: String? = null
 
     private fun isExcludedFromContext(content: String): Boolean {
         return memory.getForgottenTerms().any { term ->
@@ -154,6 +158,7 @@ class AliceChatManager(
             // Do not persist commands or their replies: doing so would
             // reintroduce forgotten values after a reset or restart.
             contextInjected = false
+            previousUserQuery = null
 
             // Memory changes must also invalidate Gemma's in-session chat.
             // Only report success once the old conversation has been replaced.
@@ -180,7 +185,11 @@ class AliceChatManager(
         val previousContext =
             if (contextInjected) "" else buildPreviousContext()
 
-        val factsContext = buildMemoryContext(text)
+        val memoryQuery = AliceMemoryContext.resolveQuery(
+            text, previousUserQuery
+        )
+        previousUserQuery = null
+        val factsContext = buildMemoryContext(memoryQuery)
 
         val prompt = buildString {
 
@@ -208,6 +217,7 @@ class AliceChatManager(
                 memory.saveMessage("assistant", response)
 
                 contextInjected = true
+                previousUserQuery = text
 
                 // После ответа отправляем обе стороны
                 // диалога на отдельный анализ памяти.
@@ -248,10 +258,12 @@ class AliceChatManager(
     fun clearHistory() {
         memory.clearHistory()
         contextInjected = false
+        previousUserQuery = null
     }
 
     fun resetContext() {
         contextInjected = false
+        previousUserQuery = null
     }
 }
 
