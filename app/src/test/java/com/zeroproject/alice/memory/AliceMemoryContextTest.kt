@@ -38,4 +38,30 @@ class AliceMemoryContextTest {
         listOf("", "Забудь мой телефон", "Запомни мой телефон", "Какая погода?", "Повтори ответ и забудь мой телефон")
             .forEach { assertEquals(it, AliceMemoryContext.resolveQuery(it, previous)) }
     }
+    @Test
+    fun preservesResolvedQueryAcrossConsecutiveRepeats() {
+        val original = "Какой у меня телефон?"
+        var previous = original
+        listOf("Напомни ещё раз", "Повтори ответ", "say it again")
+            .forEach { repeat ->
+                previous = AliceMemoryContext.resolveQuery(repeat, previous)
+                assertEquals(repeat, original, previous)
+            }
+    }
+
+    @Test
+    fun followsNewTopicInsteadOfOldQuestion() {
+        val current = "Сколько мне лет?"
+        val resolved = AliceMemoryContext.resolveQuery(current, "Какой у меня телефон?")
+        assertEquals(current, AliceMemoryContext.resolveQuery("Повтори ответ", resolved))
+    }
+
+    @Test
+    fun doesNotRecoverOldQuestionAfterUnrelatedTurnOrReset() {
+        val unrelated = "Какая погода?"
+        val repeat = "Повтори ответ"
+        val resolved = AliceMemoryContext.resolveQuery(unrelated, "Какой у меня телефон?")
+        assertEquals(repeat, AliceMemoryContext.resolveQuery(repeat, resolved))
+        assertEquals(repeat, AliceMemoryContext.resolveQuery(repeat, null))
+    }
 }
