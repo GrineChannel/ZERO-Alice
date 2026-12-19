@@ -217,7 +217,8 @@ class AliceChatManager(
                 memory.saveMessage("assistant", response)
 
                 contextInjected = true
-                previousUserQuery = text
+                // Preserve the resolved question across consecutive repeat requests.
+                previousUserQuery = memoryQuery
 
                 // После ответа отправляем обе стороны
                 // диалога на отдельный анализ памяти.
