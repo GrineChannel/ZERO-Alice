@@ -3,6 +3,7 @@ package com.zeroproject.alice.tools
 import com.zeroproject.alice.device.AliceDeviceActions
 import com.zeroproject.alice.files.AliceWorkspace
 import com.zeroproject.alice.files.AliceFileRevision
+import com.zeroproject.alice.files.AliceVerifiedFileCreator
 import com.zeroproject.alice.tasks.AliceTaskCommands
 
 /**
@@ -111,9 +112,11 @@ class AliceToolRegistry(
             }
             val path = argument.substring(0, separator).trim()
             val content = argument.substring(separator + 4)
-            return withWorkspace { space ->
-                space.writeText(path, content)
-                "Файл создан: $path"
+            val space = workspace ?: return Result(true, false, "Файловый модуль недоступен")
+            return when (space.createVerifiedText(path, content)) {
+                AliceVerifiedFileCreator.Result.VERIFIED -> Result(true, true, "Файл создан и проверен: $path")
+                AliceVerifiedFileCreator.Result.NOT_VERIFIED -> Result(true, false, "Содержимое файла не подтверждено: $path. Проверь файл.")
+                AliceVerifiedFileCreator.Result.STOPPED -> Result(true, false, "Создание файла не подтверждено: $path. Проверь путь и наличие файла перед повтором.")
             }
         }
 

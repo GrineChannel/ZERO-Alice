@@ -3,6 +3,8 @@ package com.zeroproject.alice.files
 import android.content.Context
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardOpenOption
 
 /**
  * App-private workspace. Never resolves paths outside this directory.
@@ -56,16 +58,29 @@ class AliceWorkspace(context: Context) {
     fun writeText(path: String, content: String, overwrite: Boolean = false): Entry {
         val file = resolve(path)
         require(overwrite || !file.exists()) { "Файл уже существует" }
-        require(content.toByteArray(Charsets.UTF_8).size <= 1024 * 1024) {
+        val bytes = content.toByteArray(Charsets.UTF_8)
+        require(bytes.size <= 1024 * 1024) {
             "Превышен лимит размера текстового файла"
         }
         val parent = file.parentFile ?: throw IOException("Нет родительской папки")
         if (!parent.isDirectory && !parent.mkdirs()) {
             throw IOException("Не удалось создать папку")
         }
-        file.writeText(content, Charsets.UTF_8)
+        if (overwrite) {
+            file.writeText(content, Charsets.UTF_8)
+        } else {
+            // CREATE_NEW is atomic with respect to another creator of the same path.
+            Files.newOutputStream(file.toPath(), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)
+                .use { it.write(bytes) }
+        }
         return Entry(path, false, file.length())
     }
+
+    internal fun createVerifiedText(path: String, content: String): AliceVerifiedFileCreator.Result =
+        AliceVerifiedFileCreator(
+            writeNew = { name, text -> writeText(name, text, overwrite = false) },
+            readText = { name -> readText(name) }
+        ).create(path, content)
 
     fun createDirectory(path: String): Boolean {
         val directory = resolve(path)

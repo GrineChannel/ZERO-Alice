@@ -2,6 +2,7 @@ package com.zeroproject.alice.tasks
 
 import com.zeroproject.alice.files.AliceWorkspace
 import com.zeroproject.alice.files.AliceFileRevision
+import com.zeroproject.alice.files.AliceVerifiedFileCreator
 import com.zeroproject.alice.engineer.minecraft.MinecraftProjectManager
 
 /**
@@ -120,8 +121,14 @@ class AliceTaskExecutor(
                     }
                     val path = args.substring(0, separator).trim()
                     val content = args.substring(separator + 4)
-                    workspace.writeText(path, content, overwrite = false)
-                    "Создан файл: $path"
+                    when (workspace.createVerifiedText(path, content)) {
+                        AliceVerifiedFileCreator.Result.VERIFIED -> "Создан и проверен файл: $path"
+                        else -> {
+                            val message = "Создание или содержимое файла не подтверждено: $path. Шаг не завершён."
+                            log?.append(task.id, task.completedSteps, false, message)
+                            return message
+                        }
+                    }
                 }
                 lower.startsWith("создай minecraft проект элис ") -> {
                     val name = step.substring("создай minecraft проект элис ".length).trim()
