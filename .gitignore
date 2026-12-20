@@ -1,0 +1,7 @@
+# Independently built core, pinned in CI
+/.alice-core/
+/app/libs/alice-core.aar
+/app/alice-release.p12
+/.gradle/
+/build/
+/app/build/

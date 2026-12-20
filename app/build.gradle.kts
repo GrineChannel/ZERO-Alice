@@ -54,6 +54,9 @@ kotlin {
 }
 
 dependencies {
+    // Built independently from the pinned my_aiAlice revision in CI.
+    implementation(files("libs/alice-core.aar"))
+
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.0")
 
     // Local JVM tests for deterministic memory-search behavior.
