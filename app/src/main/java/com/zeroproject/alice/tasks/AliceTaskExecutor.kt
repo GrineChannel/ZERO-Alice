@@ -55,12 +55,18 @@ class AliceTaskExecutor(
         }
     }
 
+    fun reconcileGenerated(taskId: String): String {
+        val task = store.list().firstOrNull { it.id == taskId } ?: return "Задача не найдена."
+        return AliceGeneratedWorkspaceExecutor(store, workspace, log).reconcile(task)
+    }
+
     fun executeNext(taskId: String): String {
         val task = store.list().firstOrNull { it.id == taskId }
             ?: return "Задача не найдена."
         if (task.status == "cancelled" || task.status == "completed") {
             return "Задача уже завершена или отменена."
         }
+        if (task.generated) return AliceGeneratedWorkspaceExecutor(store, workspace, log).executeNext(task)
         val step = task.steps.getOrNull(task.completedSteps)
             ?: return "Все шаги уже отмечены."
         val lower = step.lowercase().trim()

@@ -33,6 +33,8 @@ import com.zeroproject.alice.files.AliceWorkspace
 import com.zeroproject.alice.files.AliceFileRevision
 import com.zeroproject.alice.tasks.AliceTaskStore
 import com.zeroproject.alice.tasks.AliceTaskCommands
+import com.zeroproject.alice.tasks.AliceWorkspaceModelPlanner
+import com.zeroproject.alice.ai.AliceTextModel
 import com.zeroproject.alice.tasks.AliceTaskExecutor
 import com.zeroproject.alice.tasks.AliceTaskLog
 
@@ -191,6 +193,13 @@ class MainActivity : Activity() {
                 "Прерванных Minecraft-задач: ${minecraftEngineer.interruptedTasksOnStartup}. Проверь журнал разработки.",
                 Toast.LENGTH_LONG
             ).show()
+        }
+
+        try {
+            val interrupted = AliceTaskStore(this).recoverInterrupted()
+            if (interrupted > 0) Toast.makeText(this, "Прервано задач Элис: $interrupted. Проверь список задач.", Toast.LENGTH_LONG).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Не удалось прочитать состояние задач Элис", Toast.LENGTH_LONG).show()
         }
 
         window.setSoftInputMode(
@@ -715,6 +724,47 @@ class MainActivity : Activity() {
 
     // ОТПРАВКА СООБЩЕНИЯ ЧЕРЕЗ CHAT MANAGER
 
+    private fun planWorkspaceTask(message: String, goal: String) {
+        if (!aiState.beginGeneration()) return
+        chatHistory.add(Pair(message, true))
+        val indicatorIndex = chatHistory.size
+        chatHistory.add(Pair("Элис планирует задачу...", false))
+        chatScreen?.setMessages(chatHistory)
+        updateChatControls()
+        val store = AliceTaskStore(applicationContext)
+        val planner = AliceWorkspaceModelPlanner(object : AliceTextModel {
+            override fun isReady(): Boolean = localEngine.isReady()
+            override fun generate(prompt: String, onResult: (String) -> Unit, onError: () -> Unit) {
+                localEngine.planWorkspaceActions(prompt, onResult) { onError() }
+            }
+        })
+        fun finish(reply: String) {
+            aiState.finishGeneration()
+            if (isDestroyed || isFinishing) return
+            if (chatHistory.getOrNull(indicatorIndex) == Pair("Элис планирует задачу...", false)) {
+                chatHistory.removeAt(indicatorIndex)
+            }
+            chatHistory.add(Pair(reply, false))
+            if (isChatOpen) chatScreen?.setMessages(chatHistory)
+            updateChatControls()
+        }
+        try {
+            planner.plan(goal) { result ->
+                val reply = when (result) {
+                    is AliceWorkspaceModelPlanner.Result.Failed -> result.message
+                    is AliceWorkspaceModelPlanner.Result.Proposed -> try {
+                        AliceTaskCommands.renderPlan(store.createGenerated(goal, result.commands))
+                    } catch (_: Exception) {
+                        "План создан моделью, но не удалось сохранить задачу."
+                    }
+                }
+                finish(reply)
+            }
+        } catch (_: Exception) {
+            finish("Не удалось запустить планировщик.")
+        }
+    }
+
     private fun sendMessage(message: String) {
 
         if (message.isBlank()) return
@@ -955,6 +1005,21 @@ class MainActivity : Activity() {
                     }
                 }
             )
+            return
+        }
+
+        val plannerPrefix = "запланируй задачу элис"
+        if (lowerCommand == plannerPrefix || lowerCommand.startsWith("$plannerPrefix ")) {
+            val goal = command.substring(plannerPrefix.length).trim()
+            if (goal.isBlank() || goal.length > 2000) {
+                showMessage("Укажи цель задачи до 2000 символов.")
+                return
+            }
+            if (!localEngine.isReady() || engineerBusy) {
+                showMessage("Локальная модель ещё не готова или занята.")
+                return
+            }
+            planWorkspaceTask(message, goal)
             return
         }
 

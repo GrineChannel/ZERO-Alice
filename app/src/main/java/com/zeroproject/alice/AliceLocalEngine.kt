@@ -274,6 +274,16 @@ class AliceLocalEngine(context: Context) {
         )
     }
 
+    /** Separate session: planning never modifies the main chat conversation. */
+    fun planWorkspaceActions(prompt: String, onResult: (String) -> Unit, onError: (String) -> Unit) {
+        executeIsolatedAnalysis(
+            systemInstruction = "Ты локальный планировщик задач Элис. Возвращай только указанный формат действий; не исполняй их и не утверждай, что они выполнены.",
+            prompt = prompt,
+            onResult = onResult,
+            onError = onError
+        )
+    }
+
     // ОБЩИЙ ИЗОЛИРОВАННЫЙ АНАЛИЗ
 
     private fun executeIsolatedAnalysis(

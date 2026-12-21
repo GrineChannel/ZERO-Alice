@@ -1,6 +1,7 @@
 package com.zeroproject.alice.files
 
 import android.content.Context
+import com.zeroproject.alice.tasks.AliceWorkspaceTargetState
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -81,6 +82,24 @@ class AliceWorkspace(context: Context) {
             writeNew = { name, text -> writeText(name, text, overwrite = false) },
             readText = { name -> readText(name) }
         ).create(path, content)
+
+    internal fun inspectDirectory(path: String): AliceWorkspaceTargetState {
+        val file = resolve(path)
+        return when {
+            file.isDirectory -> AliceWorkspaceTargetState.MATCH
+            !file.exists() -> AliceWorkspaceTargetState.ABSENT
+            else -> AliceWorkspaceTargetState.CONFLICT
+        }
+    }
+
+    internal fun inspectText(path: String, expected: String): AliceWorkspaceTargetState {
+        val file = resolve(path)
+        return when {
+            !file.exists() -> AliceWorkspaceTargetState.ABSENT
+            file.isFile && readText(path) == expected -> AliceWorkspaceTargetState.MATCH
+            else -> AliceWorkspaceTargetState.CONFLICT
+        }
+    }
 
     fun createDirectory(path: String): Boolean {
         val directory = resolve(path)
