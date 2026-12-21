@@ -10,7 +10,13 @@ class AliceTaskCommands(
     private val log: AliceTaskLog? = null
 ) {
 
-    fun handle(input: String): String? {
+    fun handle(input: String): String? = try {
+        handleCommand(input)
+    } catch (_: Exception) {
+        "Не удалось прочитать или сохранить состояние задачи. Проверь журнал перед повтором."
+    }
+
+    private fun handleCommand(input: String): String? {
         val text = input.trim()
         val lower = text.lowercase()
 
@@ -20,6 +26,26 @@ class AliceTaskCommands(
             return tasks.takeLast(20).joinToString("\n") {
                 "${it.id.take(8)} | ${it.status} | ${it.completedSteps}/${it.steps.size} | ${it.goal.take(80)}"
             }
+        }
+
+        if (lower.startsWith("покажи план элис ")) {
+            val task = findUnique(text.substring("покажи план элис ".length).trim())
+                ?: return "Задача не найдена или идентификатор неоднозначен."
+            return renderPlan(task)
+        }
+
+        if (lower.startsWith("утверди план элис ")) {
+            val task = findUnique(text.substring("утверди план элис ".length).trim())
+                ?: return "Задача не найдена или идентификатор неоднозначен."
+            val approved = store.approveGenerated(task.id)
+                ?: return "Эта задача не ожидает утверждения."
+            return "План утверждён. Для выполнения: «продолжи задачу элис ${approved.id.take(8)}»."
+        }
+
+        if (lower.startsWith("проверь прерванную задачу элис ")) {
+            val task = findUnique(text.substring("проверь прерванную задачу элис ".length).trim())
+                ?: return "Задача не найдена или идентификатор неоднозначен."
+            return executor?.reconcileGenerated(task.id) ?: "Исполнитель задач недоступен."
         }
 
         if (lower.startsWith("создай minecraft задачу элис ")) {
@@ -118,10 +144,30 @@ class AliceTaskCommands(
         return null
     }
 
+    private fun findUnique(prefix: String): AliceTaskStore.Task? =
+        if (prefix.length < 4) null else store.list().filter { it.id.startsWith(prefix, ignoreCase = true) }.singleOrNull()
+
+    companion object {
+        internal fun renderPlan(task: AliceTaskStore.Task): String = buildString {
+            appendLine("План ${task.id.take(8)} | ${task.status}")
+            appendLine("Цель: ${task.goal}")
+            task.steps.forEachIndexed { index, step ->
+                appendLine("${index + 1}. «${AliceWorkspacePlanCodec.visible(step)}»")
+            }
+            if (task.status == "review_required") {
+                appendLine("Действия пока не выполнялись. Проверь все пути и содержимое.")
+                append("Если согласен: «утверди план элис ${task.id.take(8)}».")
+            } else if (task.status == "interrupted") {
+                append("Проверка результата: «проверь прерванную задачу элис ${task.id.take(8)}».")
+            }
+        }
+    }
+
     private fun update(prefix: String, advance: Boolean): String {
         if (prefix.length < 4) return "Укажи идентификатор задачи (не менее 4 символов)."
         val matches = store.list().filter { it.id.startsWith(prefix, ignoreCase = true) }
         if (matches.size != 1) return "Задача не найдена или идентификатор неоднозначен."
+        if (advance && matches.first().generated) return "Прогресс плана модели обновляется только после проверки результата."
         val task = if (advance) store.advance(matches.first().id) else store.cancel(matches.first().id)
         return if (task == null) "Задача не найдена."
         else "Задача ${task.id.take(8)}: ${task.status}, ${task.completedSteps}/${task.steps.size} шагов."

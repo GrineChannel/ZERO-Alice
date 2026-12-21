@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: GrineChannel/my_aiAlice
-          ref: 667f996b1cf8b1b2aa9c87af55430f3fd8012393
+          ref: 1a4646216e49a4ec41882e231c8694f3d63f0eb8
           path: .alice-core
           persist-credentials: false
 
@@ -76,7 +76,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Run SQLite and workspace instrumentation tests
+      - name: Run SQLite, workspace and task recovery instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -94,6 +94,10 @@ jobs:
             cat workspace-test-results.txt
             grep -Eq '^OK \(4 tests\)' workspace-test-results.txt
             ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|INSTRUMENTATION_ABORTED' workspace-test-results.txt
+            adb shell am instrument -w -r -e class com.zeroproject.alice.tasks.AliceGeneratedTasksTest com.zeroproject.alice.test/androidx.test.runner.AndroidJUnitRunner > generated-task-test-results.txt
+            cat generated-task-test-results.txt
+            grep -Eq '^OK \(5 tests\)' generated-task-test-results.txt
+            ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|INSTRUMENTATION_ABORTED' generated-task-test-results.txt
 
       - name: Upload app unit test results
         if: always()
@@ -117,6 +121,14 @@ jobs:
         with:
           name: ZERO-Alice-workspace-tests
           path: workspace-test-results.txt
+          if-no-files-found: warn
+
+      - name: Upload generated task test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZERO-Alice-generated-task-tests
+          path: generated-task-test-results.txt
           if-no-files-found: warn
 
       - name: Upload debug APK
